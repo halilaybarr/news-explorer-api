@@ -3,58 +3,64 @@ const BadRequestError = require('../middleware/errors/BadRequestError');
 const NotFoundError = require('../middleware/errors/NotFoundError');
 const ForbiddenError = require('../middleware/errors/ForbiddenError');
 
-module.exports.getArticles = (req, res, next) => {
-  Article.find({ owner: req.user._id })
-    .then((articles) => res.send(articles))
-    .catch(next);
+module.exports.getArticles = async (req, res, next) => {
+  try {
+    const filter = { owner: req.user._id };
+
+    if (typeof req.query.keyword === 'string' && req.query.keyword.trim()) {
+      filter.keyword = req.query.keyword.trim();
+    }
+
+    const articles = await Article.find(filter).sort({ createdAt: -1 });
+    return res.send(articles);
+  } catch (err) {
+    return next(err);
+  }
 };
 
-module.exports.createArticle = (req, res, next) => {
-  const {
-    keyword, title, text, date, source, link, image,
-  } = req.body;
+module.exports.createArticle = async (req, res, next) => {
+  try {
+    const {
+      keyword, title, text, date, source, link, image,
+    } = req.body;
 
-  Article.create({
-    keyword,
-    title,
-    text,
-    date,
-    source,
-    link,
-    image,
-    owner: req.user._id,
-  })
-    .then((article) => res.status(201).send(article))
-    .catch((err) => {
-      if (err.name === 'ValidationError') {
-        next(new BadRequestError('Invalid data passed'));
-      } else {
-        next(err);
-      }
+    const article = await Article.create({
+      keyword,
+      title,
+      text,
+      date,
+      source,
+      link,
+      image,
+      owner: req.user._id,
     });
+
+    return res.status(201).send(article);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      return next(new BadRequestError('Invalid data passed'));
+    }
+    return next(err);
+  }
 };
 
-module.exports.deleteArticle = (req, res, next) => {
-  Article.findById(req.params.articleId)
-    .then((article) => {
-      if (!article) {
-        throw new NotFoundError('Article not found');
-      }
+module.exports.deleteArticle = async (req, res, next) => {
+  try {
+    const article = await Article.findById(req.params.articleId);
+    if (!article) {
+      return next(new NotFoundError('Article not found'));
+    }
 
-      if (article.owner.toString() !== req.user._id) {
-        throw new ForbiddenError('You do not have permission to delete this article');
-      }
+    if (article.owner.toString() !== req.user._id) {
+      return next(new ForbiddenError('You do not have permission to delete this article'));
+    }
 
-      return Article.findByIdAndDelete(req.params.articleId);
-    })
-    .then((article) => {
-      res.send({ message: 'Article deleted', article });
-    })
-    .catch((err) => {
-      if (err.name === 'CastError') {
-        next(new BadRequestError('Invalid article ID'));
-      } else {
-        next(err);
-      }
-    });
+    await article.deleteOne();
+    return res.send({ message: 'Article deleted', article });
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return next(new BadRequestError('Invalid article ID'));
+    }
+    return next(err);
+  }
 };

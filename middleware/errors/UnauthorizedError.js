@@ -1,4 +1,4 @@
-const { UNAUTHORIZED } = require('../utils/constants');
+const { UNAUTHORIZED } = require('../../utils/constants');
 
 class UnauthorizedError extends Error {
   constructor(message) {

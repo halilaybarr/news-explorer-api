@@ -1,8 +1,9 @@
 const { celebrate, Joi } = require('celebrate');
 const validator = require('validator');
+const { URL_VALIDATION_OPTIONS } = require('../utils/constants');
 
 const validateURL = (value, helpers) => {
-  if (validator.isURL(value)) {
+  if (validator.isURL(value, URL_VALIDATION_OPTIONS)) {
     return value;
   }
   return helpers.error('string.uri');
@@ -10,28 +11,32 @@ const validateURL = (value, helpers) => {
 
 module.exports.validateSignup = celebrate({
   body: Joi.object().keys({
-    email: Joi.string().required().email(),
+    email: Joi.string().trim().required().email(),
     password: Joi.string().required().min(8),
-    name: Joi.string().required().min(2).max(30),
+    name: Joi.string()
+      .trim()
+      .required()
+      .min(2)
+      .max(30),
   }),
 });
 
 module.exports.validateSignin = celebrate({
   body: Joi.object().keys({
-    email: Joi.string().required().email(),
+    email: Joi.string().trim().required().email(),
     password: Joi.string().required(),
   }),
 });
 
 module.exports.validateArticle = celebrate({
   body: Joi.object().keys({
-    keyword: Joi.string().required(),
-    title: Joi.string().required(),
-    text: Joi.string().required(),
-    date: Joi.string().required(),
-    source: Joi.string().required(),
-    link: Joi.string().required().custom(validateURL),
-    image: Joi.string().required().custom(validateURL),
+    keyword: Joi.string().trim().required(),
+    title: Joi.string().trim().required(),
+    text: Joi.string().trim().required(),
+    date: Joi.string().trim().required(),
+    source: Joi.string().trim().required(),
+    link: Joi.string().trim().required().custom(validateURL),
+    image: Joi.string().trim().required().custom(validateURL),
   }),
 });
 

@@ -3,9 +3,17 @@ const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
+const PAYLOAD_TOO_LARGE = 413;
+const TOO_MANY_REQUESTS = 429;
 const INTERNAL_SERVER_ERROR = 500;
+const SERVICE_UNAVAILABLE = 503;
 
 const MONGO_DUPLICATE_ERROR_CODE = 11000;
+
+const URL_VALIDATION_OPTIONS = {
+  protocols: ['http', 'https'],
+  require_protocol: true,
+};
 
 module.exports = {
   BAD_REQUEST,
@@ -13,6 +21,10 @@ module.exports = {
   FORBIDDEN,
   NOT_FOUND,
   CONFLICT,
+  PAYLOAD_TOO_LARGE,
+  TOO_MANY_REQUESTS,
   INTERNAL_SERVER_ERROR,
+  SERVICE_UNAVAILABLE,
   MONGO_DUPLICATE_ERROR_CODE,
+  URL_VALIDATION_OPTIONS,
 };

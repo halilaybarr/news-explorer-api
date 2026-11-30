@@ -1,0 +1,336 @@
+openapi: 3.0.3
+info:
+  title: News Explorer API
+  version: 1.0.0
+  description: >
+    RESTful backend API for the News Explorer application. Supports JWT-based
+    user registration and authentication, profile lookup, and saving/managing
+    news articles per user.
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+  - url: https://hanewsexplorerapi.mooo.com
+    description: Production server
+
+tags:
+  - name: System
+    description: Service health and diagnostics
+  - name: Auth
+    description: User registration and JWT login
+  - name: Users
+    description: Authenticated user profile
+  - name: Articles
+    description: Saved news articles management
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SignupRequest:
+      type: object
+      required: [email, password, name]
+      properties:
+        email:
+          type: string
+          format: email
+          example: reader@example.com
+        password:
+          type: string
+          minLength: 8
+          example: StrongPass123!
+        name:
+          type: string
+          minLength: 2
+          maxLength: 30
+          example: Jane Doe
+
+    SigninRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: reader@example.com
+        password:
+          type: string
+          example: StrongPass123!
+
+    UserResponse:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 6612a3b4c5d6e7f8a9b0c1d2
+        email:
+          type: string
+          format: email
+          example: reader@example.com
+        name:
+          type: string
+          example: Jane Doe
+
+    AuthTokenResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    CreateArticleRequest:
+      type: object
+      required: [keyword, title, text, date, source, link, image]
+      properties:
+        keyword:
+          type: string
+          example: technology
+        title:
+          type: string
+          example: Breakthrough in Clean Energy Storage
+        text:
+          type: string
+          example: Researchers announced a new solid-state battery design...
+        date:
+          type: string
+          example: 2026-10-15T14:30:00Z
+        source:
+          type: string
+          example: Tech Daily
+        link:
+          type: string
+          format: uri
+          example: https://example.com/articles/clean-energy
+        image:
+          type: string
+          format: uri
+          example: https://example.com/images/clean-energy.jpg
+
+    Article:
+      allOf:
+        - $ref: '#/components/schemas/CreateArticleRequest'
+        - type: object
+          properties:
+            _id:
+              type: string
+              example: 6612a3b4c5d6e7f8a9b0c1d3
+            owner:
+              type: string
+              example: 6612a3b4c5d6e7f8a9b0c1d2
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+          example: ok
+        db:
+          type: string
+          example: connected
+        uptime:
+          type: integer
+          example: 42
+        timestamp:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Requested resource not found
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      description: Returns API uptime and MongoDB connection status.
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          description: Database is disconnected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /signup:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many authentication attempts
+
+  /signin:
+    post:
+      tags: [Auth]
+      summary: Authenticate and receive a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SigninRequest'
+      responses:
+        '200':
+          description: Authenticated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '400':
+          description: Validation error
+        '401':
+          description: Incorrect email or password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Too many authentication attempts
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /articles:
+    get:
+      tags: [Articles]
+      summary: List saved articles for the current user
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: keyword
+          required: false
+          schema:
+            type: string
+          description: Optional exact keyword filter
+      responses:
+        '200':
+          description: Array of saved articles (newest first)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Article'
+        '401':
+          description: Authorization required
+
+    post:
+      tags: [Articles]
+      summary: Save a news article
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateArticleRequest'
+      responses:
+        '201':
+          description: Article saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article'
+        '400':
+          description: Invalid article payload or URL
+        '401':
+          description: Authorization required
+
+  /articles/{articleId}:
+    delete:
+      tags: [Articles]
+      summary: Delete a saved article owned by the current user
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: articleId
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-fA-F0-9]{24}$'
+          description: 24-character MongoDB ObjectId
+      responses:
+        '200':
+          description: Article deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Article deleted
+                  article:
+                    $ref: '#/components/schemas/Article'
+        '400':
+          description: Invalid article ID format
+        '401':
+          description: Authorization required
+        '403':
+          description: Article belongs to another user
+        '404':
+          description: Article not found

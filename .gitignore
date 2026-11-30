@@ -37,6 +37,7 @@ Thumbs.db
 request.log
 error.log
 
-# Production
+# Production & Test Coverage
 dist/
 build/
+coverage/
